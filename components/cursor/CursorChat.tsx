@@ -1,4 +1,3 @@
-import CursorSVG from "@/public/assets/CursorSVG";
 import { CursorChatProps, CursorMode } from "@/types/type";
 import React from "react";
 
@@ -18,6 +17,8 @@ function CursorChat({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (cursorState.mode !== CursorMode.Chat) return;
+
     if (e.key === "Enter") {
       setCursorState({
         mode: CursorMode.Chat,
@@ -52,13 +53,22 @@ function CursorChat({
               className="z-10 w-60 border-none	bg-transparent text-white placeholder-blue-300 outline-none"
               autoFocus={true}
               onChange={handleChange}
-              onKeyDown={handleKeyDown}
+              onKeyDown={(e) => {
+                e.stopPropagation();
+                handleKeyDown(e);
+              }}
+              onKeyUp={(e) => e.stopPropagation()}
               placeholder={cursorState.previousMessage ? "" : "Say something…"}
               value={cursorState.message}
               maxLength={50}
             />
           </div>
         </>
+      )}
+      {cursorState.mode === CursorMode.Reaction && (
+        <div className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 select-none text-3xl">
+          {cursorState.reaction}
+        </div>
       )}
     </div>
   );

@@ -6,7 +6,7 @@ import { CursorMode, CursorState, Reaction, ReactionEvent } from "@/types/type";
 import ReactionSelector from "./reaction/ReactionSelector";
 import FlyingReaction from "./reaction/FlyingReaction";
 import useInterval from "@/hooks/useInterval";
-import { useBroadcastEvent, useEventListener } from "@liveblocks/react";
+import { useBroadcastEvent, useEventListener } from "@/liveblocks.config";
 
 function Live() {
   const others = useOthers();
@@ -63,16 +63,19 @@ function Live() {
     );
   });
 
-  const handlePointerMove = useCallback((event: React.PointerEvent) => {
-    event.preventDefault();
+  const handlePointerMove = useCallback(
+    (event: React.PointerEvent) => {
+      event.preventDefault();
 
-    if (cursor == null || cursorState.mode !== CursorMode.ReactionSelector) {
-      const x = event.clientX - event.currentTarget.getBoundingClientRect().x;
-      const y = event.clientY - event.currentTarget.getBoundingClientRect().y;
+      if (cursorState.mode !== CursorMode.ReactionSelector) {
+        const x = event.clientX - event.currentTarget.getBoundingClientRect().x;
+        const y = event.clientY - event.currentTarget.getBoundingClientRect().y;
 
-      updateMyPresence({ cursor: { x, y } });
-    }
-  }, []);
+        updateMyPresence({ cursor: { x, y } });
+      }
+    },
+    [cursorState.mode, updateMyPresence]
+  );
 
   const handlePointerLeave = useCallback((event: React.PointerEvent) => {
     setCursorState({ mode: CursorMode.Hidden });
@@ -117,8 +120,15 @@ function Live() {
       } else if (e.key === "Escape") {
         updateMyPresence({ message: "" });
         setCursorState({ mode: CursorMode.Hidden });
-      } else if (cursorState.mode !== CursorMode.Chat && e.key === "e") {
-        setCursorState({ mode: CursorMode.ReactionSelector });
+      } else if (
+        cursorState.mode !== CursorMode.Chat &&
+        e.key.toLowerCase() === "e"
+      ) {
+        setCursorState(
+          cursorState.mode === CursorMode.Reaction
+            ? { mode: CursorMode.Hidden }
+            : { mode: CursorMode.ReactionSelector }
+        );
       }
     };
 
@@ -135,7 +145,7 @@ function Live() {
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [updateMyPresence]);
+  }, [cursorState.mode, updateMyPresence]);
 
   const handleClick = useCallback(() => {
     if (cursorState.mode === CursorMode.Reaction) {
